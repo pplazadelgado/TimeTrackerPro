@@ -1,7 +1,4 @@
 ﻿using Dapper;
-using System.ComponentModel.DataAnnotations;
-using System.Configuration;
-using System.Data;
 using TimeTrackerPro.Infrastructure;
 using TimeTrackerPro.Models;
 
@@ -159,8 +156,8 @@ namespace TimeTrackerPro.Repositories
         {
             using var connection = _db.GetConnection();
 
-            //Activamos foreing keys en esta conexion para que CASCADE funcione
-            await connection.ExecuteAsync("PRAGMA foreing_keys = ON;");
+            //Activamos foreign keys en esta conexion para que CASCADE funcione
+            await connection.ExecuteAsync("PRAGMA foreign_keys = ON;");
             await connection.ExecuteAsync(
                 "DELETE FROM Projects WHERE Id = @Id", new { Id = id });
         }

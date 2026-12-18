@@ -1,9 +1,5 @@
 ﻿using System.Collections.ObjectModel;
-using System.Diagnostics.CodeAnalysis;
-using System.Formats.Asn1;
-using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Media;
 using TimeTrackerPro.Helpers;
 using TimeTrackerPro.Models;
 
@@ -13,7 +9,7 @@ namespace TimeTrackerPro.ViewModels
     /// ViewModel que gestiona el detalle de un proyecto seleccionado.
     /// Muestra secciones, progreso y estimaciones de fecha de fin.
     /// </summary>
-     public class ProjectDetailVewModel :BaseViewModel
+    public class ProjectDetailViewModel : BaseViewModel, IDisposable
     {
         // ——— Campos privados ———
         private Project? _project;
@@ -53,8 +49,6 @@ namespace TimeTrackerPro.ViewModels
         // fechas de entrega (edición)
         private DateTime? _editProjectDeadline;
 
-
-        private readonly ObservableCollection<Project> _allProjects = new();
 
         // ——— Propiedades públicas ———
 
@@ -106,7 +100,7 @@ namespace TimeTrackerPro.ViewModels
 
         public string NewSectionFormTitle =>
             _isAddingSubSection
-                ? $"Nueva subseccion en '{_parentSectionForNew?.Name}"
+                ? $"Nueva subseccion en '{_parentSectionForNew?.Name}'"
                 : "Nueva seccion";
 
         public string NewSectionName
@@ -430,7 +424,7 @@ namespace TimeTrackerPro.ViewModels
         public ICommand GenerateReportCommand { get; }
 
         // ——— Constructor ———
-        public ProjectDetailVewModel()
+        public ProjectDetailViewModel()
         {
             ShowAddSectionCommand = new RelayCommand(ShowAddSection);
             ShowAddSubSectionCommand = new RelayCommand<Section>(ShowAddSubSection);
@@ -633,7 +627,7 @@ namespace TimeTrackerPro.ViewModels
             {
                 _project.Name = EditProjectName.Trim();
                 _project.Description = EditProjectDescription.Trim();
-                _project.WeeklyHours = (int)EditProjectWeeklyHours;
+                _project.WeeklyHours = EditProjectWeeklyHours;
                 _project.Status = EditProjectStatus;
                 _project.DeadlineDate = EditProjectDeadline;
                 await App.Projects.UpdateAsync(_project);
@@ -699,14 +693,6 @@ namespace TimeTrackerPro.ViewModels
             {
                 ErrorMessage = $"Error al guardar la sección: {ex.Message}";
             }
-        }
-
-        /// <summary>Niveles de desviación respecto a la estimación.</summary>
-        public enum DeviationLevel
-        {
-            OnTrack,      // Verde: en plazo
-            SlightDelay,  // Amarillo: leve retraso
-            Delayed       // Rojo: retraso significativo
         }
 
         /// <summary>
@@ -950,6 +936,16 @@ namespace TimeTrackerPro.ViewModels
             }
         }
 
+        /// <summary>
+        /// Desuscribe los eventos del TimerService para evitar memory leaks.
+        /// Llamar cuando el ViewModel ya no se necesite.
+        /// </summary>
+        public void Dispose()
+        {
+            App.Timer.TimerTick -= OnTimerTick;
+            App.Timer.IsRunningChanged -= OnTimerRunningChanged;
+        }
+
         private async Task GenerateReportAsync()
         {
             if (_project == null) return;
@@ -970,10 +966,6 @@ namespace TimeTrackerPro.ViewModels
                 // Cargamos el proyecto completo con todas las relaciones
                 var fullProject = await App.Projects.GetByIdAsync(_project.Id);
                 if (fullProject == null) return;
-
-                // Cargamos los gastos (GetByIdAsync no los incluye aún)
-                var expenses = await App.Expenses.GetByProyectAsync(_project.Id);
-                fullProject.Expenses = expenses.ToList();
 
                 // Generamos el PDF en un hilo secundario para no bloquear la UI
                 await Task.Run(() => App.Reports.GenerateProjectReport(

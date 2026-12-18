@@ -119,6 +119,29 @@ namespace TimeTrackerPro.Infrastructure
                 await connection.ExecuteAsync("ALTER TABLE Sections ADD COLUMN DeadlineDate TEXT;");
                 await connection.ExecuteAsync("PRAGMA user_version = 1;");
             }
+
+            // v2: índices para las queries más frecuentes.
+            // CREATE INDEX IF NOT EXISTS es idempotente — no falla si ya existen.
+            if (version < 2)
+            {
+                // Sections filtradas por proyecto (GetByIdAsync carga todas las secciones de un proyecto)
+                await connection.ExecuteAsync(
+                    "CREATE INDEX IF NOT EXISTS idx_sections_projectid ON Sections(ProjectId);");
+
+                // WorkSessions filtradas por sección (IN @Ids en GetByIdAsync)
+                await connection.ExecuteAsync(
+                    "CREATE INDEX IF NOT EXISTS idx_worksessions_sectionid ON WorkSessions(SectionId);");
+
+                // Gastos filtrados por proyecto
+                await connection.ExecuteAsync(
+                    "CREATE INDEX IF NOT EXISTS idx_expenses_projectid ON Expenses(ProjectId);");
+
+                // EndTime IS NULL: busca la sesión activa en GetActiveSessionAsync
+                await connection.ExecuteAsync(
+                    "CREATE INDEX IF NOT EXISTS idx_worksessions_endtime ON WorkSessions(EndTime);");
+
+                await connection.ExecuteAsync("PRAGMA user_version = 2;");
+            }
         }
     }
 }

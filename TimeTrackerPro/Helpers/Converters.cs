@@ -1,9 +1,8 @@
 ﻿using System.Globalization;
-using System.Runtime.Versioning;
 using System.Windows;
 using System.Windows.Data;
 using System.Windows.Media;
-using TimeTrackerPro.ViewModels;
+using TimeTrackerPro.Models;
 
 namespace TimeTrackerPro.Helpers
 {
@@ -121,15 +120,15 @@ namespace TimeTrackerPro.Helpers
     {
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
-            var level = value is ProjectDetailVewModel.DeviationLevel dl
+            var level = value is DeviationLevel dl
                 ? dl
-                : ProjectDetailVewModel.DeviationLevel.OnTrack;
+                : DeviationLevel.OnTrack;
 
             var hex = level switch
             {
-                ProjectDetailVewModel.DeviationLevel.SlightDelay => "#F6E2A6",
-                ProjectDetailVewModel.DeviationLevel.Delayed      => "#F4DAD6",
-                _                                                  => "#DCF0CD"
+                DeviationLevel.SlightDelay => "#F6E2A6",
+                DeviationLevel.Delayed     => "#F4DAD6",
+                _                          => "#DCF0CD"
             };
 
             return new SolidColorBrush(

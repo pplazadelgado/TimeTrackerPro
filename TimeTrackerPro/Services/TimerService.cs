@@ -91,12 +91,27 @@ namespace TimeTrackerPro.Services
         /// <summary>
         /// Recupera una sesión activa que quedó abierta si la app
         /// se cerró sin parar el cronómetro.
+        ///
+        /// Si la sesión empezó un día anterior (el usuario dejó el cronómetro
+        /// corriendo de un día para otro), la cerramos automáticamente a
+        /// medianoche de ese día en lugar de acumular horas incorrectas.
         /// </summary>
         public async Task RestoreActiveSessionAsync()
         {
             var active = await _repository.GetActiveSessionAsync();
             if (active == null) return;
 
+            // La sesión quedó abierta de un día anterior: la cerramos a medianoche.
+            // Ej: empezó el lunes a las 17:00, la app se abrió el martes →
+            // EndTime = lunes 23:59:59. Así no aparecen 15h de trabajo automáticas.
+            if (active.StartTime.Date < DateTime.Today)
+            {
+                active.EndTime = active.StartTime.Date.AddDays(1).AddTicks(-1);
+                await _repository.UpdateAsync(active);
+                return;
+            }
+
+            // La sesión es de hoy: la restauramos normalmente.
             _activeSession = active;
             _timer.Start();
             IsRunningChanged?.Invoke(true);

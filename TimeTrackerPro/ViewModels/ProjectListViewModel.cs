@@ -1,7 +1,4 @@
 ﻿using System.Collections.ObjectModel;
-using System.Diagnostics.CodeAnalysis;
-using System.Threading.Tasks;
-using System.Windows.Automation.Provider;
 using System.Windows.Input;
 using TimeTrackerPro.Helpers;
 using TimeTrackerPro.Models;
@@ -23,7 +20,7 @@ namespace TimeTrackerPro.ViewModels
         private Project? _selectedProject;
         private bool _isFormVisible;
         private bool _isLoading;
-        private string _errorMessge = string.Empty;
+        private string _errorMessage = string.Empty;
         private string _searchText = string.Empty;
         private string _sortOption = "Fecha";
         private ProjectStatus? _statusFilter = null;
@@ -39,7 +36,7 @@ namespace TimeTrackerPro.ViewModels
         /// Lista de proyectos que se muestra en la UI.
         /// ObservableCollection notifica a la UI cuando cambia.
         /// </summary>
-        public ProjectDetailVewModel DetailViewModel { get; } = new();
+        public ProjectDetailViewModel DetailViewModel { get; } = new();
         public ObservableCollection<Project> Projects
         {
             get => _projects;
@@ -85,8 +82,8 @@ namespace TimeTrackerPro.ViewModels
 
         public string ErrorMessage
         {
-            get => _errorMessge;
-            set => SetProperty(ref _errorMessge, value);
+            get => _errorMessage;
+            set => SetProperty(ref _errorMessage, value);
         }
 
         /// <summary>True si hay un mensaje de error que mostrar.</summary>
@@ -181,7 +178,7 @@ namespace TimeTrackerPro.ViewModels
                 () => CanSaveNewProject);
             CancelNewProjectCommand = new RelayCommand(CancelNewProject);
             DeleteProjectCommand = new RelayCommand<Project>(
-                async p => await DeleteProyectAsync(p));
+                async p => await DeleteProjectAsync(p));
 
             //Cargamos los proyectos nada mas crear el ViewModel
             _ = LoadProjectsAsync();
@@ -246,8 +243,6 @@ namespace TimeTrackerPro.ViewModels
                 _allProjects.Insert(0, project);
                 ApplyFilters();
                 IsFormVisible = false;
-
-                IsFormVisible = false;
             }
             catch(Exception ex)
             {
@@ -264,7 +259,7 @@ namespace TimeTrackerPro.ViewModels
             OnPropertyChanged(nameof (HasError));
         }
 
-        private async Task DeleteProyectAsync(Project? project)
+        private async Task DeleteProjectAsync(Project? project)
         {
             if (project == null) return;
 
